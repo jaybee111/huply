@@ -65,6 +65,8 @@ export default class FileService {
                         fileItem.url = dataUrl;
                         resolve(fileItem);
                     });
+                }).catch(() => {
+                    resolve(fileItem);
                 });
             } else  {
                 resolve(fileItem);

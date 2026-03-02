@@ -94,11 +94,13 @@ export default class Huply {
         // Add preloaded files
         if(this.options?.preloadedFiles?.length) {
             const fileService = new FileService(this.store);
-            this.options.preloadedFiles.forEach((fileItem) => {
-                fileService.generateFileItemFromPreloaded(fileItem).then((newItem) => {
-                    this.store.addFileItem( newItem);
+            Promise.all(this.options.preloadedFiles.map((fileItem) =>
+                fileService.generateFileItemFromPreloaded(fileItem)
+            )).then((newItems) => {
+                newItems.forEach((newItem) => {
+                    this.store.addFileItem(newItem);
                     newItem.status = 'preloaded';
-                    this.store.updateFileItem( newItem);
+                    this.store.updateFileItem(newItem);
                 });
             });
         }
