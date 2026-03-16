@@ -16,7 +16,8 @@
     ".": {
       "import": "./dist/huply.es.js",
       "require": "./dist/huply.umd.js"
-    }
+    },
+    "./dist/huply.css": "./dist/huply.css"
   },
   "scripts": {
     "dev": "vite",
