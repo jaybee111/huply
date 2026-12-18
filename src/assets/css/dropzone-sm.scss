@@ -1,4 +1,19 @@
 .huply-dropzone-sm {
+  &.is-disabled {
+    opacity: 0.6;
+
+    .huply-dropzone-sm-wrapper,
+    .huply-dropzone-sm-wrapper:hover {
+      cursor: not-allowed;
+      border-color: var(--huply-gray-400);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--huply-primary-color);
+    outline-offset: 2px;
+  }
+
   &-wrapper {
     background: var(--huply-gray-200);
     border:1px solid  var(--huply-gray-400);

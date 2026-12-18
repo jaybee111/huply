@@ -65,14 +65,34 @@
   </div>
 
   <div style="margin:0 0 50px;">
-    <h2>Chunked Upload – chunkMinSize &amp; Retry</h2>
+    <h2>Chunked Upload – Retry, Offset-Check &amp; Checksum</h2>
     <p style="font-size:14px; color:#555; margin:0 0 8px;">
       <code>chunkSize: 1</code> &nbsp;|&nbsp;
-      <code>chunkMinSize: 2</code> &nbsp;|&nbsp;
+      <code>chunkMinSize: 1</code> &nbsp;|&nbsp;
       <code>chunkRetries: 3</code> &nbsp;|&nbsp;
-      <code>fail_rate=0.3</code>
+      <code>checksum: true</code> &nbsp;|&nbsp;
+      <code>fail_rate=0.2</code> &nbsp;|&nbsp;
+      <code>lost_rate=0.2</code>
     </p>
     <input multiple class="huply-test7" name="huply-test7" type="file" />
+  </div>
+
+  <div style="margin:0 0 50px;">
+    <h2>Resumable upload – pause, resume &amp; continue after reload</h2>
+    <p style="font-size:14px; color:#555; margin:0 0 8px;">
+      <code>resumable: true</code> &nbsp;|&nbsp;
+      <code>statusUrl</code> &nbsp;|&nbsp;
+      <code>chunkSize: 1</code> &nbsp;|&nbsp;
+      <code>maxFiles: 10</code> &nbsp;|&nbsp;
+      <code>paste: 'document'</code> &nbsp;|&nbsp;
+      <code>delay=400</code> (slow backend). Reload the page during an upload and select the same file again: it continues where it stopped. Paste a screenshot anywhere on the page to add it here. Files with "reject" in their name are rejected by the mock backend (shows its error message).
+    </p>
+    <input multiple class="huply-test9" name="huply-test9" type="file" />
+  </div>
+
+  <div style="margin:0 0 50px;">
+    <h2>Resumable upload – gallery view</h2>
+    <input multiple class="huply-test10" name="huply-test10" type="file" />
   </div>
 
 </div>

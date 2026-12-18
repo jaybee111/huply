@@ -4,6 +4,8 @@ import FileDropzoneLgComponent from "./FileDropzoneLgComponent";
 import FileDropzoneSmallComponent from "./FileDropzoneSmallComponent";
 import FileInputHiddenComponent from "./FileInputHiddenComponent";
 import AppStore from "../store/AppStore";
+import TotalProgressComponent from "./TotalProgressComponent";
+import NoticeComponent from "./NoticeComponent";
 
 class WrapperComponent {
     private el: HTMLElement;
@@ -35,6 +37,16 @@ class WrapperComponent {
         } else {
             dropzoneComponent = new FileDropzoneLgComponent(this.store);
             wrapper.appendChild(dropzoneComponent.render());
+        }
+
+        // Notice about skipped files of dropped folders
+        if(this.store.options.multiple) {
+            wrapper.appendChild(new NoticeComponent(this.store).render());
+        }
+
+        // Add total progress of all files
+        if(this.store.options.multiple && this.store.options.showTotalProgress !== false) {
+            wrapper.appendChild(new TotalProgressComponent(this.store).render());
         }
 
         // Add file list

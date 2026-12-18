@@ -16,6 +16,8 @@ export default class Huply {
     public options?: HuplyOptionsInterface;
     public el: HTMLElement | null;
     private store: AppStore;
+    private originalEl?: HTMLElement;
+    private wrapper?: HTMLElement;
 
     /**
      * Parsing global options, initializing global app store and setting translations
@@ -83,6 +85,8 @@ export default class Huply {
         // Replace input with wrapper
         if(this.el) {
             const wrapper = new WrapperComponent(this.el, this.store).render();
+            this.originalEl = this.el;
+            this.wrapper = wrapper;
             if(this.el?.parentNode) {
                 this.el.parentNode.replaceChild(wrapper, this.el);
             }
@@ -90,6 +94,9 @@ export default class Huply {
             // Get the new generated input element
             this.el = wrapper.querySelector(this.el.tagName);
         }
+
+        // Offline / online handling and leave-page warning
+        this.store.registerWindowListeners();
 
         // Add preloaded files
         if(this.options?.preloadedFiles?.length) {
@@ -106,6 +113,20 @@ export default class Huply {
         }
 
         return this;
+    }
+
+    /**
+     * Removes huply: aborts running uploads, removes all listeners and puts the original input back.
+     * Call it before the element is removed in single-page apps. Uploads of option "resumable" can be
+     * continued after the next init() by selecting the same file again.
+     */
+    public destroy() {
+        this.store.destroy();
+        if(this.wrapper && this.originalEl && this.wrapper.parentNode) {
+            this.wrapper.parentNode.replaceChild(this.originalEl, this.wrapper);
+        }
+        this.el = this.originalEl ?? this.el;
+        this.wrapper = undefined;
     }
 
     /**

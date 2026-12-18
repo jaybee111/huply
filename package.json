@@ -25,17 +25,21 @@
     "preview": "vite preview",
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "preversion": "npm run lint && npm run build && npm test",
     "release-patch": "npm version patch && git push origin master && git push --tags",
     "release-minor": "npm version minor && git push origin master && git push --tags",
     "release-major": "npm version major && git push origin master && git push --tags"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@typescript-eslint/parser": "^8.56.1",
     "eslint": "^10.0.2",
     "globals": "^17.3.0",
     "sass": "^1.49.7",
-    "typescript": "^4.5.4",
+    "typescript": "^5.9.3",
     "vite": "^7.3.1",
     "vite-plugin-eslint2": "^5.0.5"
   }

@@ -1,6 +1,4 @@
 import AppStore from "../store/AppStore";
-import UploadService from "../services/UploadService";
-import FileValidationService from "../services/FileValidationService";
 import FileService from "../services/FileService";
 
 class FileInputComponent {
@@ -23,28 +21,16 @@ class FileInputComponent {
         // File added
         this.el.addEventListener('change', (e) => {
             e.preventDefault();
-
-            if(e.target) {
-                // @ts-ignore
-                [...e.target.files].forEach((item) => {
-                    // Validate file
-                    const validationService = new FileValidationService(store);
-                    const validationMsg = validationService.isValidFile(item);
-                    new FileService(store).generateFileItemFromFile(item).then((fileItem) => {
-                        store.addFileItem(fileItem);
-
-                        // Check for errors
-                        if(validationMsg.length !== 0) {
-                            fileItem.status = 'error';
-                            fileItem.statusMsg = validationMsg.map((item) => item.msg).join(', ');
-                            store.updateFileItem(fileItem);
-                        }
-
-                        new UploadService(store).upload();
-                    });
-                });
+            const input = e.target as HTMLInputElement | null;
+            if(!input?.files) {
+                return;
             }
 
+            new FileService(store).addFiles(Array.from(input.files));
+
+            // Reset, so the same file can be selected again (e.g. after deleting it).
+            // The files are uploaded by huply; they must not be submitted with the form a second time.
+            input.value = '';
         });
     }
 

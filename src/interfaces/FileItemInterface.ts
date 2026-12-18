@@ -1,3 +1,5 @@
+import UploadErrorInterface from "./UploadErrorInterface";
+
 interface FileItemInterface {
     id: string,
     name: string,
@@ -10,7 +12,23 @@ interface FileItemInterface {
     uploadProcess?: number,
     url?: string,
     data?: File,
-    dataChunked?: []
+    dataChunked?: [],
+    // Chunked uploads
+    chunked?: boolean,
+    uploadId?: string,
+    uploadOffset?: number,
+    pausedReason?: 'user' | 'offline',
+    // Upload failed (not a validation error): can be retried
+    retryable?: boolean,
+    error?: UploadErrorInterface,
+    // The file was replaced by the "transformFile" hook
+    transformed?: boolean,
+    // The backend is asked for the offset of a resumed upload (option "statusUrl")
+    resuming?: boolean,
+    // Transfer stats while uploading
+    uploadedBytes?: number,
+    speed?: number,
+    eta?: number
 }
 
 export default FileItemInterface;

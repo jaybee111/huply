@@ -21,6 +21,16 @@ class UploadController extends Controller
         return $this->uploadService->processUpload($attr);
     }
 
+    public function status($uploadId): \Illuminate\Http\JsonResponse
+    {
+        $attr = [
+            'base_path' => '',
+            'disk' => 'local',
+            'upload_id' => $uploadId
+        ];
+        return $this->uploadService->uploadStatus($attr);
+    }
+
     public function delete($filename): \Illuminate\Http\JsonResponse
     {
         $attr = [

@@ -1,9 +1,9 @@
 import AppStore from "../store/AppStore";
 import {$t} from "../helpers/LangHelper";
 import FileItemInterface from "../interfaces/FileItemInterface";
-import UploadService from "../services/UploadService";
-import FileValidationService from "../services/FileValidationService";
 import FileService from "../services/FileService";
+import {getFilesFromClipboard, getFilesFromDataTransfer} from "../helpers/DropHelper";
+import {getUploadingText} from "../helpers/TransferHelper";
 import {getHumanNumber} from "../helpers/OutputHelper";
 
 class FileDropzoneComponent {
@@ -18,6 +18,13 @@ class FileDropzoneComponent {
 
     constructor(store: AppStore) {
         this.store = store;
+
+        // Lock the dropzone while option "maxFiles" is reached
+        if(this.store.options.multiple && this.store.options.maxFiles) {
+            ['fileAdded', 'fileItemUpdate', 'fileDeleted'].forEach((eventName) => {
+                store.events.subscribe(eventName, () => this.updateLimitState());
+            });
+        }
 
         // Check if file is added and add new file item to list
         // Show list, if more than 1 file allowed
@@ -59,7 +66,9 @@ class FileDropzoneComponent {
         if(this.dropzone) {
             // Click event
             this.dropzone.addEventListener('click', () => {
-                this.store.components.input?.click();
+                if(!this.isLimitReached()) {
+                    this.store.components.input?.click();
+                }
             });
 
             // Dragover
@@ -74,33 +83,77 @@ class FileDropzoneComponent {
                 this.dropzone?.classList.remove('is-dragover');
             });
 
-            // Drop
+            // Drop (files and folders)
             this.dropzone.addEventListener('drop', (e) => {
                 e.preventDefault();
-                const uploadService = new UploadService(this.store);
-                if(e.dataTransfer) {
-                    for (var i=0; i < e.dataTransfer.items.length; i++) {
-                        const item = e.dataTransfer.items[i].getAsFile();
-                        if(item) {
-                            // Validate file
-                            const validationService = new FileValidationService(this.store);
-                            const validationMsg = validationService.isValidFile(item);
-                            new FileService(this.store).generateFileItemFromFile(item).then((fileItem) => {
-                                this.store.addFileItem(fileItem);
+                this.dropzone?.classList.remove('is-dragover');
+                if(e.dataTransfer && !this.isLimitReached()) {
+                    getFilesFromDataTransfer(e.dataTransfer).then((files) => {
+                        new FileService(this.store).addFiles(files);
+                    });
+                }
+            });
 
-                                // Check for errors
-                                if(validationMsg.length !== 0) {
-                                    fileItem.status = 'error';
-                                    fileItem.statusMsg = validationMsg.map((item) => item.msg).join(', ')
-                                    this.store.updateFileItem(fileItem);
-                                }
-
-                                uploadService.upload();
-                            });
-                        }
+            // Keyboard: the dropzone is focusable and opens the file dialog with Enter / Space
+            this.dropzone.setAttribute('tabindex', '0');
+            this.dropzone.setAttribute('role', 'button');
+            this.dropzone.addEventListener('keydown', (e) => {
+                if(e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if(!this.isLimitReached()) {
+                        this.store.components.input?.click();
                     }
                 }
             });
+
+            // Paste (e.g. screenshots)
+            if(this.store.options.paste === 'dropzone') {
+                this.dropzone.addEventListener('paste', (e) => this.handlePaste(e));
+            } else if(this.store.options.paste === 'document') {
+                this.store.listen(document, 'paste', (event) => {
+                    const e = event as ClipboardEvent;
+                    const target = e.target as HTMLElement | null;
+                    const isTextField = target && target !== this.dropzone
+                        && (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])') !== null);
+                    if(!isTextField) {
+                        this.handlePaste(e);
+                    }
+                });
+            }
+        }
+    }
+
+    isLimitReached(): boolean {
+        const maxFiles = this.store.options.maxFiles;
+        return Boolean(this.store.options.multiple && maxFiles && this.store.getActiveFileCount() >= maxFiles);
+    }
+
+    updateLimitState() {
+        const reached = this.isLimitReached();
+        if(!this.dropzone || this.dropzone.classList.contains('is-disabled') === reached) {
+            return;
+        }
+        this.dropzone.classList.toggle('is-disabled', reached);
+        this.dropzone.setAttribute('aria-disabled', String(reached));
+        const input = this.store.components.input as HTMLInputElement | undefined;
+        if(input) {
+            input.disabled = reached;
+        }
+        if(this.subline) {
+            this.subline.textContent = reached
+                ? $t('maxFilesReached', {maxFiles: this.store.options.maxFiles})
+                : this.getSublineText();
+        }
+    }
+
+    handlePaste(e: ClipboardEvent) {
+        if(this.isLimitReached()) {
+            return;
+        }
+        const files = getFilesFromClipboard(e.clipboardData);
+        if(files.length) {
+            e.preventDefault();
+            new FileService(this.store).addFiles(files);
         }
     }
 
@@ -200,7 +253,10 @@ class FileDropzoneComponent {
             if(fileItem.status === 'deleted') {
                 this.headline.innerHTML = this.getHeadlineText();
             } else {
-                this.headline.innerHTML = `<strong>${fileItem.name}</strong>`;
+                // Build the element: file names may contain HTML (e.g. from other users via preloadedFiles)
+                const strong = document.createElement('strong');
+                strong.textContent = fileItem.name;
+                this.headline.replaceChildren(strong);
             }
         }
     }
@@ -217,6 +273,9 @@ class FileDropzoneComponent {
         const sublineParts = [];
         sublineParts.push($t('allowedFileTypes', {allowedFileTypes: this.store?.options.allowedFileTypes}));
         sublineParts.push($t('maxFileSize', {maxFileSize: this.store?.options.maxFileSize}));
+        if(this.store?.options.multiple && this.store.options.maxFiles) {
+            sublineParts.push($t('maxFiles', {maxFiles: this.store.options.maxFiles}));
+        }
         return sublineParts.join(', ');
     }
 
@@ -227,10 +286,14 @@ class FileDropzoneComponent {
             this.subline.classList.remove('is-error');
             this.subline.classList.remove('is-uploaded');
 
-            if(fileItem.status === 'uploading' && fileItem.uploadProcess) {
-                this.subline.innerHTML = $t('fileItemStatusUploading') + ' ('+fileItem.uploadProcess.toFixed(0)+'%)';
+            if(fileItem.status === 'uploading' && (fileItem.uploadProcess || fileItem.resuming)) {
+                this.subline.textContent = getUploadingText(this.store, fileItem);
+            } else if(fileItem.status === 'paused') {
+                const label = fileItem.pausedReason === 'offline' ? $t('fileItemStatusOffline') : $t('fileItemStatusPaused');
+                this.subline.textContent = label + ' (' + (fileItem.uploadProcess ?? 0).toFixed(0) + '%)';
             } else if(fileItem.status === 'error') {
-                this.subline.innerHTML = fileItem.statusMsg ?? $t('fileItemStatusError');
+                // textContent: the message may come from the backend
+                this.subline.textContent = fileItem.statusMsg ?? $t('fileItemStatusError');
             } else if(fileItem.status === 'uploaded' || fileItem.status === 'preloaded') {
                 if(fileItem.size && fileItem.size > 0) {
                     this.subline.textContent = fileItem.sizeMb && fileItem.sizeMb < 1 ? `${fileItem.sizeKb} KB` : `${getHumanNumber(fileItem.sizeMb)} MB`;

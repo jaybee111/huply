@@ -21,7 +21,13 @@ export default class OptionsService {
             allowedFileTypes: ['.jpg', '.jpeg', '.png', '.pdf', '.zip', '.mp4'],
             dropzoneTheme: 'lg',
             sortable: false,
-            fileListTheme: 'list'
+            fileListTheme: 'list',
+            retryDelays: [1000, 3000, 10000],
+            pauseWhenOffline: true,
+            warnOnLeave: true,
+            showTransferStats: true,
+            showTotalProgress: true,
+            paste: 'dropzone',
         };
 
         // Merge default options with individual options
@@ -90,6 +96,61 @@ export default class OptionsService {
         const chunkSize = this.el?.getAttribute('data-chunk-size');
         if(chunkSize) {
             defaultOptions.chunkSize = Number(chunkSize);
+        }
+
+        const maxFiles = this.el?.getAttribute('data-max-files');
+        if(maxFiles) {
+            defaultOptions.maxFiles = Number(maxFiles);
+        }
+
+        if(this.el?.hasAttribute('data-show-transfer-stats')) {
+            defaultOptions.showTransferStats = this.el.getAttribute('data-show-transfer-stats') !== 'false';
+        }
+
+        if(this.el?.hasAttribute('data-show-total-progress')) {
+            defaultOptions.showTotalProgress = this.el.getAttribute('data-show-total-progress') !== 'false';
+        }
+
+        const paste = this.el?.getAttribute('data-paste');
+        if(paste !== null && paste !== undefined) {
+            defaultOptions.paste = paste === 'document' ? 'document' : (paste === 'false' ? false : 'dropzone');
+        }
+
+        const retries = this.el?.getAttribute('data-retries');
+        if(retries) {
+            defaultOptions.retries = Number(retries);
+        }
+
+        if(this.el?.hasAttribute('data-pause-when-offline')) {
+            defaultOptions.pauseWhenOffline = this.el.getAttribute('data-pause-when-offline') !== 'false';
+        }
+
+        if(this.el?.hasAttribute('data-warn-on-leave')) {
+            defaultOptions.warnOnLeave = this.el.getAttribute('data-warn-on-leave') !== 'false';
+        }
+
+        const retryDelays = this.el?.getAttribute('data-retry-delays');
+        if(retryDelays !== null && retryDelays !== undefined) {
+            defaultOptions.retryDelays = retryDelays.split(',')
+                .map((value) => Number(value.trim()))
+                .filter((value) => !isNaN(value) && value >= 0);
+        }
+
+        if(this.el?.hasAttribute('data-resumable')) {
+            defaultOptions.resumable = this.el.getAttribute('data-resumable') !== 'false';
+        }
+
+        const statusUrl = this.el?.getAttribute('data-status-url');
+        if(statusUrl) {
+            defaultOptions.statusUrl = statusUrl;
+        }
+
+        if(this.el?.hasAttribute('data-remove-gps-data')) {
+            defaultOptions.removeGpsData = this.el.getAttribute('data-remove-gps-data') !== 'false';
+        }
+
+        if(this.el?.hasAttribute('data-checksum')) {
+            defaultOptions.checksum = this.el.getAttribute('data-checksum') !== 'false';
         }
 
         if(this.el?.hasAttribute('data-sortable')) {

@@ -38,6 +38,10 @@
       border-top:4px solid var(--huply-info-color);
     }
 
+    &.is-paused {
+      border-top:4px solid var(--huply-gray-400);
+    }
+
     &.is-queued {
       border-top:4px solid var(--huply-info-color);
     }
@@ -140,10 +144,26 @@
   }
 
   &.is-uploaded,
-  &.is-preloaded {
+  &.is-preloaded,
+  &.is-pausable.is-uploading,
+  &.is-paused,
+  &.is-error {
     .huply-file-item-actions {
       display: flex;
     }
+  }
+
+  /* Pause / resume (option "resumable") */
+  .huply-file-item-actions-pause,
+  .huply-file-item-actions-resume,
+  .huply-file-item-actions-retry {
+    display: none !important;
+  }
+
+  &.is-pausable.is-uploading .huply-file-item-actions-pause,
+  &.is-paused .huply-file-item-actions-resume,
+  &.is-error.is-retryable .huply-file-item-actions-retry {
+    display: flex !important;
   }
 
   &-actions {
@@ -180,6 +200,26 @@
           transition: all ease-in 200ms;
           fill:var(--huply-danger-color);
         }
+      }
+
+      & + a {
+        margin-left: 5px;
+      }
+    }
+
+    a.huply-file-item-actions-pause,
+    a.huply-file-item-actions-resume,
+    a.huply-file-item-actions-retry {
+      svg {
+        width: 11px;
+
+        path {
+          fill: var(--huply-primary-color);
+        }
+      }
+
+      &:hover {
+        background: var(--huply-primary-color);
       }
     }
   }
@@ -236,7 +276,10 @@
       font-weight: 600;
     }
 
-    .huply-file-item-actions-delete {
+    .huply-file-item-actions-delete,
+    .huply-file-item-actions-pause,
+    .huply-file-item-actions-resume,
+    .huply-file-item-actions-retry {
       pointer-events: auto;
       width: 35px;
       height: 35px;
@@ -261,10 +304,23 @@
         background: var(--huply-danger-color);
       }
     }
+
+    .huply-file-item-actions-pause,
+    .huply-file-item-actions-resume,
+    .huply-file-item-actions-retry {
+      svg {
+        width: 11px;
+      }
+
+      &:hover {
+        background: var(--huply-primary-color);
+      }
+    }
   }
 
   &:hover .huply-file-item-gallery-overlay,
-  &.is-uploading .huply-file-item-gallery-overlay {
+  &.is-uploading .huply-file-item-gallery-overlay,
+  &.is-paused .huply-file-item-gallery-overlay {
     opacity: 1;
   }
 

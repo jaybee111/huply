@@ -16,6 +16,10 @@ export default class PubSub {
         return this.events[event].push(callback);
     }
 
+    clear() {
+        this.events = {};
+    }
+
     publish(event: string, data = {}) {
         if (!isset(this.events[event])) {
             return [];

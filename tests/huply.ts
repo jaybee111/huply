@@ -120,11 +120,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const el7 = document.querySelector('.huply-test7');
     const options7 = {
-        uploadUrl: '/api/mock-upload?fail_rate=0.3',
+        uploadUrl: '/api/mock-upload?fail_rate=0.2&lost_rate=0.2',
         deleteUrl: '/api/mock-upload/{{filename}}',
         chunkSize: 1,
         chunkMinSize: 1,
         chunkRetries: 3,
+        checksum: true,
         maxFileSize: 50,
     };
     new Huply(el7, options7).init();
@@ -144,4 +145,32 @@ document.addEventListener('DOMContentLoaded', function () {
     };
     new Huply(el8, options8).init();
 
+
+    const resumableOptions = {
+        uploadUrl: '/api/mock-upload?delay=400',
+        deleteUrl: '/api/mock-upload/{{filename}}',
+        statusUrl: '/api/mock-upload/status/{{uploadId}}',
+        chunkSize: 1,
+        chunkMinSize: 1,
+        maxConcurrentUploads: 2,
+        resumable: true,
+        checksum: true,
+        maxFileSize: 200,
+        maxFiles: 10,
+        paste: 'document',
+        // Demo: files whose name contains "reject" are rejected by the mock backend with a message
+        beforeUpload: (fileItem: FileItemInterface, request: { fields: Record<string, string> }) => {
+            request.fields.folder = 'demo';
+            if (fileItem.name.includes('reject')) {
+                request.fields.reject = '422';
+            }
+        },
+    };
+    const huplyResumable = new Huply(document.querySelector('.huply-test9') as HTMLElement, resumableOptions as any).init();
+    ['uploadPaused', 'uploadResumed', 'uploadError'].forEach((eventName) => {
+        huplyResumable.on(eventName, (fileItem: FileItemInterface) => {
+            console.log(eventName, fileItem.name, fileItem.pausedReason ?? '', fileItem.error ?? '');
+        });
+    });
+    new Huply(document.querySelector('.huply-test10') as HTMLElement, {...resumableOptions, fileListTheme: 'gallery'} as any).init();
 });

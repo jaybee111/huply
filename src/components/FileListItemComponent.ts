@@ -3,6 +3,12 @@ import {$t} from "../helpers/LangHelper";
 import AppStore from "../store/AppStore";
 import FileService from "../services/FileService";
 import {getHumanNumber} from "../helpers/OutputHelper";
+import UploadService from "../services/UploadService";
+import {getUploadingText} from "../helpers/TransferHelper";
+
+const ICON_PAUSE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><path d="M48 64C21.5 64 0 85.5 0 112v288c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48H48zm192 0c-26.5 0-48 21.5-48 48v288c0 26.5 21.5 48 48 48h32c26.5 0 48-21.5 48-48V112c0-26.5-21.5-48-48-48h-32z"/></svg>';
+const ICON_RETRY = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M463.5 224H472c13.3 0 24-10.7 24-24V72c0-9.7-5.8-18.5-14.8-22.2s-19.3-1.7-26.2 5.2L413.4 96.6c-87.6-86.5-228.7-86.2-315.8 1c-87.5 87.5-87.5 229.3 0 316.8s229.3 87.5 316.8 0c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0c-62.5 62.5-163.8 62.5-226.3 0s-62.5-163.8 0-226.3c62.2-62.2 162.7-62.5 225.3-1L327 183c-6.9 6.9-8.9 17.2-5.2 26.2s12.5 14.8 22.2 14.8H463.5z"/></svg>';
+const ICON_RESUME = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80v352c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9l288-176c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg>';
 
 class FileListComponent {
     private fileItem: FileItemInterface;
@@ -79,6 +85,11 @@ class FileListComponent {
         progressEl.classList.add('huply-file-item-gallery-progress');
         overlayEl.appendChild(progressEl);
 
+        if(this.store.options.resumable) {
+            overlayEl.appendChild(this.getPauseAction());
+            overlayEl.appendChild(this.getResumeAction());
+        }
+        overlayEl.appendChild(this.getRetryAction());
         overlayEl.appendChild(this.getDeleteAction());
         li.appendChild(overlayEl);
 
@@ -98,6 +109,9 @@ class FileListComponent {
         this.listElement.classList.remove('is-preloaded');
         this.listElement.classList.remove('is-error');
         this.listElement.classList.remove('is-deleted');
+        this.listElement.classList.remove('is-paused');
+        this.listElement.classList.toggle('is-pausable', new UploadService(this.store).canPause(fileItem));
+        this.listElement.classList.toggle('is-retryable', Boolean(fileItem.retryable));
 
         if(fileItem.status === 'uploading') {
             this.listElement.classList.add('is-uploading');
@@ -109,6 +123,8 @@ class FileListComponent {
             this.listElement.classList.add('is-uploaded');
         } else if(fileItem.status === 'deleted') {
             this.listElement.classList.add('is-deleted');
+        } else if(fileItem.status === 'paused') {
+            this.listElement.classList.add('is-paused');
         }
     }
 
@@ -124,7 +140,7 @@ class FileListComponent {
         if (this.isGallery()) {
             const progressEl = this.listElement?.querySelector('.huply-file-item-gallery-progress');
             if (progressEl) {
-                progressEl.textContent = fileItem.status === 'uploading' && fileItem.uploadProcess
+                progressEl.textContent = (fileItem.status === 'uploading' || fileItem.status === 'paused') && fileItem.uploadProcess
                     ? `${fileItem.uploadProcess.toFixed(0)}%`
                     : '';
             }
@@ -134,9 +150,14 @@ class FileListComponent {
         const sublineEl = this.listElement.querySelector('.huply-file-item-subline');
         if (sublineEl) {
             if (fileItem.status === 'uploading') {
-                if (fileItem.uploadProcess) {
-                    sublineEl.textContent = $t('fileItemStatusUploading') + ' (' + fileItem.uploadProcess.toFixed(0) + '%)';
+                if (fileItem.uploadProcess || fileItem.resuming) {
+                    sublineEl.textContent = getUploadingText(this.store, fileItem);
                 }
+            } else if (fileItem.status === 'paused') {
+                const label = fileItem.pausedReason === 'offline' ? $t('fileItemStatusOffline') : $t('fileItemStatusPaused');
+                sublineEl.textContent = label + ' (' + (fileItem.uploadProcess ?? 0).toFixed(0) + '%)';
+            } else if (fileItem.status === 'waiting') {
+                sublineEl.textContent = $t('fileItemStatusWaiting');
             } else if (fileItem.status === 'error') {
                 sublineEl.textContent = fileItem.statusMsg ?? $t('fileItemStatusError');
             } else if (fileItem.status === 'uploaded' || fileItem.status === 'preloaded') {
@@ -200,10 +221,49 @@ class FileListComponent {
     getActions(): HTMLElement {
         const actionsEl = document.createElement('div');
         actionsEl.classList.add('huply-file-item-actions');
+        if(this.store.options.resumable) {
+            actionsEl.appendChild(this.getPauseAction());
+            actionsEl.appendChild(this.getResumeAction());
+        }
+        actionsEl.appendChild(this.getRetryAction());
         const deleteEl = this.getDeleteAction();
         actionsEl.appendChild(deleteEl);
 
         return actionsEl;
+    }
+
+    getPauseAction(): HTMLElement {
+        return this.getAction('huply-file-item-actions-pause', ICON_PAUSE, $t('pause'), () => {
+            new UploadService(this.store).pause(this.fileItem);
+        });
+    }
+
+    getResumeAction(): HTMLElement {
+        return this.getAction('huply-file-item-actions-resume', ICON_RESUME, $t('resume'), () => {
+            new UploadService(this.store).resume(this.fileItem);
+        });
+    }
+
+    getRetryAction(): HTMLElement {
+        return this.getAction('huply-file-item-actions-retry', ICON_RETRY, $t('retry'), () => {
+            new UploadService(this.store).retryFailed(this.fileItem);
+        });
+    }
+
+    getAction(cssClass: string, icon: string, label: string, onClick: () => void): HTMLElement {
+        const actionEl = document.createElement('a');
+        actionEl.setAttribute('href', '#');
+        actionEl.setAttribute('draggable', 'false');
+        actionEl.setAttribute('title', label);
+        actionEl.setAttribute('aria-label', label);
+        actionEl.classList.add(cssClass);
+        actionEl.innerHTML = icon;
+        actionEl.addEventListener('click', (e) => {
+            e.preventDefault();
+            onClick();
+        });
+
+        return actionEl;
     }
 
     getDeleteAction(): HTMLElement {

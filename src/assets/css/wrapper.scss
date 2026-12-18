@@ -9,3 +9,76 @@
 .huply-wrapper p {
   line-height: 1.5;
 }
+
+/** TOTAL PROGRESS **/
+.huply-total-progress {
+  margin: 10px 0 0;
+
+  &.is-hidden {
+    display: none;
+  }
+
+  &-text {
+    margin: 0 0 5px;
+    color: var(--huply-gray-500);
+  }
+
+  &-bar {
+    height: 6px;
+    background: var(--huply-gray-100);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  &-bar-value {
+    height: 100%;
+    width: 0;
+    background: var(--huply-primary-color);
+    transition: width 200ms ease-out;
+  }
+}
+
+/** NOTICE (skipped files of dropped folders) **/
+.huply-notice {
+  position: relative;
+  margin: 10px 0 0;
+  padding: 10px 35px 10px 15px;
+  background: var(--huply-gray-100);
+  border-left: 4px solid var(--huply-danger-color);
+  border-radius: var(--huply-border-radius);
+
+  &.is-hidden {
+    display: none;
+  }
+
+  &-text {
+    margin: 0 0 5px;
+  }
+
+  details {
+    color: var(--huply-gray-500);
+
+    summary {
+      cursor: pointer;
+    }
+
+    ul {
+      margin: 5px 0 0;
+      padding-left: 18px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+  }
+
+  &-close {
+    position: absolute;
+    top: 5px;
+    right: 8px;
+    border: 0;
+    background: transparent;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--huply-gray-500);
+  }
+}

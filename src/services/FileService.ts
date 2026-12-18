@@ -3,6 +3,10 @@ import {generateUniqueId} from "../helpers/OutputHelper";
 import AppStore from "../store/AppStore";
 import HttpRequestService from "./HttpRequestService";
 import PreloadedFileItemInterface from "../interfaces/PreloadedFileItemInterface";
+import FileValidationService from "./FileValidationService";
+import UploadService from "./UploadService";
+import {$t} from "../helpers/LangHelper";
+import {folderFiles} from "../helpers/DropHelper";
 
 export default class FileService {
 
@@ -10,6 +14,69 @@ export default class FileService {
 
     constructor(store: AppStore) {
         this.store = store;
+    }
+
+    /**
+     * Adds selected, dropped or pasted files: validates them (file type, size, option "maxFiles"),
+     * adds them to the list in the given order and starts the upload.
+     */
+    addFiles(files: File[]): Promise<FileItemInterface[]> {
+        // Without "multiple" only one file is kept
+        const selectedFiles = this.store.options.multiple ? files : files.slice(0, 1);
+        if(!selectedFiles.length) {
+            return Promise.resolve([]);
+        }
+
+        const validationService = new FileValidationService(this.store);
+        const maxFiles = this.store.options.multiple ? this.store.options.maxFiles : undefined;
+        let activeCount = this.store.getActiveFileCount();
+
+        // Validate synchronously, so files added at the same time can't exceed "maxFiles" together
+        const validated = selectedFiles.map((file) => {
+            const errors = validationService.isValidFile(file).map((error) => error.msg);
+            if(!errors.length && maxFiles && activeCount >= maxFiles) {
+                errors.push($t('fileItemStatusErrorMaxFiles', {maxFiles}));
+            }
+            if(!errors.length) {
+                activeCount++;
+            }
+            return {file, errors};
+        });
+
+        // Invalid files from dropped folders are summarized in one notice instead of one error row each
+        const skipped = validated.filter((item) => item.errors.length && folderFiles.has(item.file));
+        const toAdd = validated.filter((item) => !skipped.includes(item));
+        if(skipped.length) {
+            this.store.events.publish('filesSkipped', skipped.map((item) => ({
+                name: item.file.webkitRelativePath || item.file.name,
+                message: item.errors.join(', '),
+            })));
+        }
+
+        const acceptedCount = toAdd.filter((item) => !item.errors.length).length;
+        this.store.pendingFileCount += acceptedCount;
+
+        return Promise.all(toAdd.map((item) => this.generateFileItemFromFile(item.file))).then((fileItems) => {
+            this.store.pendingFileCount -= acceptedCount;
+
+            fileItems.forEach((fileItem, index) => {
+                this.store.addFileItem(fileItem);
+
+                const errors = toAdd[index].errors;
+                if(errors.length) {
+                    fileItem.status = 'error';
+                    fileItem.statusMsg = errors.join(', ');
+                    fileItem.error = {reason: 'validation', message: fileItem.statusMsg};
+                    this.store.updateFileItem(fileItem);
+                    this.store.events.publish('uploadError', fileItem);
+                } else {
+                    this.store.addToBatch(fileItem);
+                }
+            });
+
+            new UploadService(this.store).upload();
+            return fileItems;
+        });
     }
 
     generateFileItemFromFile(file: File): Promise<FileItemInterface> {
