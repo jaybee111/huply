@@ -267,7 +267,8 @@ export default defineConfig({
             entry: resolve(__dirname, 'src/main.ts'),
             // for UMD name: 'GlobalName'
             formats: ['es', 'cjs'],
-            fileName: (format) => `huply.${format}.js`,
+            // .cjs: with "type": "module" Node would read a .js file as ES module
+            fileName: (format) => format === 'cjs' ? 'huply.cjs' : 'huply.es.js',
         },
         /*
         rollupOptions: {

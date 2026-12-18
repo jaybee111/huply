@@ -10,24 +10,25 @@
   "files": [
     "dist"
   ],
-  "main": "./dist/huply.umd.js",
+  "main": "./dist/huply.cjs",
   "module": "./dist/huply.es.js",
   "exports": {
     ".": {
       "import": "./dist/huply.es.js",
-      "require": "./dist/huply.umd.js"
+      "require": "./dist/huply.cjs"
     },
     "./dist/huply.css": "./dist/huply.css"
   },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "check:package": "node scripts/check-package.mjs",
     "preview": "vite preview",
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",
     "test": "playwright test",
     "test:ui": "playwright test --ui",
-    "preversion": "npm run lint && npm run build && npm test",
+    "preversion": "npm run lint && npm run build && npm run check:package && npm test",
     "release-patch": "npm version patch && git push origin master && git push --tags",
     "release-minor": "npm version minor && git push origin master && git push --tags",
     "release-major": "npm version major && git push origin master && git push --tags"

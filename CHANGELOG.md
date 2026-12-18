@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.1 (2026-12-18)
+
+### Fixes
+- `require('huply')` and the `main` entry pointed to `dist/huply.umd.js`, which isn't built (also in 0.x). The CommonJS build is now `dist/huply.cjs`.
+
+### Development
+- `npm run check:package` loads all entry points of `package.json` before every release.
+- GitHub Actions updated to versions running on Node 24.
+
 ## 1.0.0 (2026-12-18)
 
 Breaking changes in the upload protocol: update the backend together with huply. See [Upgrading from 0.x to 1.0](README.md#upgrading-from-0x-to-10).
